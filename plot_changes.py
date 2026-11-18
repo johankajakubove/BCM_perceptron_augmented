@@ -1,7 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-def plot(j, i, weights, nets, learning_rates, input, alpha, hidden_size, epochs, theta, homeostatic):
+def plot(j, i, weights, nets, learning_rates, input, alpha, hidden_size, epochs, theta, homeostatic,
+         linear=True, signal="delta"):
     curr_weight = weights[:epochs, j, i]
     curr_net = nets[:epochs, j]
     if homeostatic:
@@ -15,7 +16,8 @@ def plot(j, i, weights, nets, learning_rates, input, alpha, hidden_size, epochs,
     title += f" i: {i} j: {j}, learning rate: {alpha}, hidden size: {hidden_size}"
 
     # plt.title(title)
-    plt.title(f"Linear decay schedule; theta: {theta}")
+    schedule = "Linear" if linear else "Hyperbolic"
+    plt.title(f"{schedule} decay schedule; theta: {theta}")
     plt.xlabel("Epoch")
     plt.ylabel("Learning rate")
 
@@ -24,7 +26,8 @@ def plot(j, i, weights, nets, learning_rates, input, alpha, hidden_size, epochs,
     # plt.ylim(-3, 6)
     x = range(1, epochs + 1)
     plt.plot(x, curr_weight, color="red", label="Weight")
-    plt.plot(x, curr_net, color="blue", label="$\delta^2$*100")
+    signal_label = r"$\delta^2$*100" if signal == "delta" else r"$q$"
+    plt.plot(x, curr_net, color="blue", label=signal_label)
     plt.plot(x, curr_lr, color="purple", label=r'$\alpha_n$')
     # plt.legend(["w", "delta", "theta"])
     plt.legend()
@@ -76,6 +79,23 @@ def plot_all(weights, q, learning_rates, deltas, input, size, epochs, homeostati
         plt.suptitle("Input-hidden" if input else "Hidden-output")
         # plt.tight_layout(rect=[0, 0.03, 1, 0.95])
         plt.show()
+
+
+def plot_learning_rates(learning_rates, epochs, input, ylabel="Learning rate", save_as=None):
+    # learning rates = (epochs, rows, cols)
+    plt.figure()
+    x = range(1, epochs + 1)
+    rows, cols = learning_rates.shape[1:]
+    for j in range(rows):
+        for i in range(cols):
+            plt.plot(x, learning_rates[:epochs, j, i], label=f"({i},{j})")
+    plt.title("Input-hidden" if input else "Hidden-output")
+    plt.xlabel("Epoch")
+    plt.ylabel(ylabel)
+    plt.legend(fontsize="x-small", ncol=cols)
+    # if save_as:
+    #     plt.savefig(save_as, format="svg", bbox_inches="tight", transparent=True)
+    plt.show()
 
 
 def plot_constants(learning_rates, epochs, num, exp):

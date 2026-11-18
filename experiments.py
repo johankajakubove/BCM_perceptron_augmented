@@ -26,13 +26,14 @@ def one_mistake_accuracy(dataset):
 
 
 def run(dataset, perceptron, *, hidden_neurons, learning_rate, max_epoch, theta=None, linear=False,
-        save=False, seed=SEED):
+        save=False, seed=SEED, plot=False, plot_weight=(0, 0)):
     data_train, target_train, data_test, target_test = dataset
     layers = architecture(dataset, hidden_neurons)
     if theta is not None:
-        network = perceptron(layers, [SIGMOID, SOFTMAX], learning_rate, theta, linear, seed=seed)
+        network = perceptron(layers, [SIGMOID, SOFTMAX], learning_rate, theta, linear, seed=seed,
+                             plot=plot, plot_weight=plot_weight)
     else:
-        network = perceptron(layers, [SIGMOID, SOFTMAX], learning_rate, seed=seed)
+        network = perceptron(layers, [SIGMOID, SOFTMAX], learning_rate, seed=seed, plot=plot)
     performance, last_epoch = network.training_cycle(max_epoch, data_train, target_train, data_test, target_test, 1)
     if save:
         network.save_to_file()
@@ -81,7 +82,7 @@ def experiment_learning_rates(dataset, learning_rates, hidden_sizes, *, decay, m
 
 
 def experiment_classic(dataset, *, decay, hidden_neurons, learning_rate, max_epoch, iterations,
-                       num=0.5, exp=0.4, plot_first=False):
+                       num=0.5, exp=0.4, plot=False):
     # baseline: classical perceptron; with decay=True the learning rate follows num / (epoch + 1)^exp
     data_train, target_train, data_test, target_test = dataset
     one_mistake = one_mistake_accuracy(dataset)
@@ -90,7 +91,7 @@ def experiment_classic(dataset, *, decay, hidden_neurons, learning_rate, max_epo
     reached_one_mistake = 0
     for i in range(iterations):
         network = ClassicPerceptron(architecture(dataset, hidden_neurons), [SIGMOID, SOFTMAX], learning_rate,
-                                    num=num, exp=exp, plot=plot_first and i == 0, decay=decay, seed=SEED + i)
+                                    num=num, exp=exp, plot=plot and i == 0, decay=decay, seed=SEED + i)
         performance, last_ep = network.training_cycle(max_epoch, data_train, target_train, data_test, target_test, 1)
         perf = round(performance['test'][last_ep - 1], 4) * 100
         if perf == 100:
@@ -107,7 +108,7 @@ def experiment_classic(dataset, *, decay, hidden_neurons, learning_rate, max_epo
 
 
 def experiment_thresholds(dataset, perceptron, thetas, *, linear, hidden_neurons, learning_rate, max_epoch,
-                          iterations, filename="output"):
+                          iterations, filename="output", plot=False, plot_weight=(0, 0)):
     data_train, target_train, data_test, target_test = dataset
     one_mistake = one_mistake_accuracy(dataset)
     final = dict()
@@ -119,7 +120,7 @@ def experiment_thresholds(dataset, perceptron, thetas, *, linear, hidden_neurons
         reached_one_mistake = 0
         for i in range(iterations):
             network = perceptron(architecture(dataset, hidden_neurons), [SIGMOID, SOFTMAX], learning_rate,
-                                 theta, linear, seed=SEED + i)
+                                 theta, linear, seed=SEED + i, plot=plot, plot_weight=plot_weight)
             performance, last_ep = network.training_cycle(max_epoch, data_train, target_train, data_test, target_test, 1)
             perf = round(performance['test'][last_ep-1], 4) * 100
             if perf > one_mistake:

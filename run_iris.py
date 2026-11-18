@@ -1,19 +1,26 @@
 from datasets import load_iris_split
 from experiments import run, plot_accuracy, experiment_learning_rates, experiment_classic, experiment_thresholds
 from homeostatic_perceptron_delta import HomeostaticPerceptronDelta
+from homeostatic_perceptron_q import HomeostaticPerceptronActivation
 
 HIDDEN_NEURONS = 9
 LEARNING_RATE = 0.4
 MAX_EPOCH = 50
 ITERATIONS = 20
+PLOT_WEIGHT = (2, 5)   # (output neuron, hidden neuron) whose weight, learning rate and signal get plotted
 
 if __name__ == "__main__":
     iris = load_iris_split()
 
-    performance, last_epoch = run(iris, HomeostaticPerceptronDelta, theta=0.6, linear=False,
-                                  hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE, max_epoch=MAX_EPOCH)
-    plot_accuracy(performance, last_epoch)
+    # performance, last_epoch = run(iris, HomeostaticPerceptronDelta, theta=0.6, linear=False,
+    #                               hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE, max_epoch=MAX_EPOCH,
+    #                               plot=True, plot_weight=PLOT_WEIGHT)
+    # plot_accuracy(performance, last_epoch)
 
+    performance_activation, last_epoch_activation = run(iris, HomeostaticPerceptronActivation, theta=10, linear=False,
+                                  hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE, max_epoch=MAX_EPOCH,
+                                  plot=True, plot_weight=PLOT_WEIGHT)
+    plot_accuracy(performance_activation, last_epoch_activation)
     # old experimenta
 
     # architecture and learning rate, classical perceptron with constant learning rate
@@ -23,7 +30,7 @@ if __name__ == "__main__":
 
     # classical perceptron with decaying learning rate num / (epoch + 1)^exp
     # for num, exp in [(0.4, 0.4)]:
-    #     experiment_classic(iris, decay=True, num=num, exp=exp, plot_first=True,
+    #     experiment_classic(iris, decay=True, num=num, exp=exp, plot=True,
     #                        hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
     #                        max_epoch=MAX_EPOCH, iterations=ITERATIONS)
 

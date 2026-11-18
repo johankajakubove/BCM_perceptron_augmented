@@ -1,8 +1,11 @@
 from homeostatic_perceptron import *
 
 class HomeostaticPerceptronActivation(HomeostaticPerceptron):
-    def __init__(self, layers, activation_functions, learning_rate, theta, linear, seed=None):
-        super().__init__(layers, activation_functions, learning_rate, linear=linear, seed=seed)
+    signal = "q"   # learning rates react to q (net input^2), used for plots
+
+    def __init__(self, layers, activation_functions, learning_rate, theta, linear, seed=None, plot=False, plot_weight=(0, 0)):
+        super().__init__(layers, activation_functions, learning_rate, linear=linear, seed=seed,
+                         plot=plot, plot_weight=plot_weight)
         self.threshold = theta
 
     def _phi_with_thresholds(self, learning_rate, i, j, q, lr_change_start_array):
@@ -23,11 +26,13 @@ class HomeostaticPerceptronActivation(HomeostaticPerceptron):
     def BCM_thresholds(self, linear=False):
         i_idxs_hid, j_idxs_hid = np.indices(self.lr_change_start_hidden.shape)
         i_idxs_out, j_idxs_out = np.indices(self.lr_change_start_output.shape)
+        q_hidden = self.window_mean(self.q_hidden_means)
+        q_output = self.window_mean(self.q_output_means)
 
         if linear:
             vrctorized_phi = np.vectorize(self._phi_with_thresholds_linear)
-            self.learning_rates_hidden = vrctorized_phi(self.learning_rates_hidden, self.q_hidden_means[self.epoch][i_idxs_hid])
-            self.learning_rates_output = vrctorized_phi(self.learning_rates_output, self.q_output_means[self.epoch][i_idxs_out])
+            self.learning_rates_hidden = vrctorized_phi(self.learning_rates_hidden, q_hidden[i_idxs_hid])
+            self.learning_rates_output = vrctorized_phi(self.learning_rates_output, q_output[i_idxs_out])
 
         else:
             def phi_hidden(lr, i, j, q):
@@ -35,16 +40,16 @@ class HomeostaticPerceptronActivation(HomeostaticPerceptron):
 
             vrctorized_phi = np.vectorize(phi_hidden, otypes=[float])
             self.learning_rates_hidden = vrctorized_phi(self.learning_rates_hidden,
-                                                        i_idxs_hid, j_idxs_hid, self.q_hidden_means[self.epoch][i_idxs_hid])
+                                                        i_idxs_hid, j_idxs_hid, q_hidden[i_idxs_hid])
 
             def phi_output(lr, i, j, q):
                 return self._phi_with_thresholds(lr, i, j, q, self.lr_change_start_output)
 
             vrctorized_phi = np.vectorize(phi_output, otypes=[float])
             self.learning_rates_output = vrctorized_phi(self.learning_rates_output,
-                                                        i_idxs_out, j_idxs_out, self.q_output_means[self.epoch][i_idxs_out])
+                                                        i_idxs_out, j_idxs_out, q_output[i_idxs_out])
 
-    def plot(self, last_epoch):
+    def plot_all(self, last_epoch):
         # deltas are set to None
         plot_changes.plot_all(self.weights_in_time_input_hidden, self.q_hidden_means,
                                   self.lr_watch_input_hidden, None, True, self.arch,

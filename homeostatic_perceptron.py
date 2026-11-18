@@ -7,10 +7,12 @@ import secrets
 THRESHOLD_STABILIZATION_MIN=10
 THRESHOLD_SPEED = 0.0075
 THRESHOLD_INIT_VALUE = 0.3
+WINDOW = 5   # signal is averaged over the last WINDOW epochs; decay can start once more than WINDOW epochs are done
 
 
 class HomeostaticPerceptron:
-    def __init__(self, layers, activation_functions, learning_rate, init_w_mean=0.0, init_w_variance=0.02, linear=True, seed=None):
+    def __init__(self, layers, activation_functions, learning_rate, init_w_mean=0.0, init_w_variance=0.02, linear=True, seed=None,
+                 plot=False, plot_weight=(0, 0)):
 
         self.arch = layers
         self.activation_functions = activation_functions
@@ -54,6 +56,12 @@ class HomeostaticPerceptron:
 
         self.epoch = None
         self.linear = linear
+        # plot one hidden-output weight
+        self.plot = plot
+        self.plot_weight = plot_weight
+        if plot and not (plot_weight[0] < layers[2] and plot_weight[1] <= layers[1]):
+            raise ValueError(f"plot_weight {plot_weight} does not exist: output neuron must be < {layers[2]}, "
+                             f"hidden neuron <= {layers[1]}")
 
     def activation(self, act_input, i_train):
         biased_input = np.vstack([act_input, np.ones(len(act_input[0]))])
@@ -159,7 +167,8 @@ class HomeostaticPerceptron:
             self.deltas_output_means[epoch] = np.mean(self.deltas_output, axis=0)*100
 
             # ---- BCM ----
-            self.BCM_thresholds(linear=self.linear)
+            if epoch + 1 > WINDOW:   # only once a full window exists, before that learning rates stay at the start value
+                self.BCM_thresholds(linear=self.linear)
 
             self.lr_watch_input_hidden[self.epoch] = self.learning_rates_hidden
             self.lr_watch_hidden_output[self.epoch] = self.learning_rates_output
@@ -177,23 +186,48 @@ class HomeostaticPerceptron:
         self.weights_in_time_input_hidden =  np.mean(self.weights_in_time_input_hidden, axis=1)
         self.weights_in_time_hidden_output =  np.mean(self.weights_in_time_hidden_output, axis=1)
 
-        # self.plot(last_epoch)
-        self.plot_one(2, 5, last_epoch, self.threshold,True)
+        # self.plot_all(last_epoch)
+        if self.plot:
+            self.print_signals()
+            j, i = self.plot_weight
+            # self.plot_one(j, i, last_epoch, self.threshold)
+            plot_changes.plot_learning_rates(self.lr_watch_hidden_output, last_epoch, False, save_as="lr_hidden_output.svg")
+            plot_changes.plot_learning_rates(self.lr_watch_input_hidden, last_epoch, True, save_as="lr_input_hidden.svg")
+            plot_changes.plot_learning_rates(self.weights_in_time_hidden_output, last_epoch, False,
+                                             ylabel="Weight", save_as=f"w_hidden_output.svg")
+            plot_changes.plot_learning_rates(self.weights_in_time_input_hidden, last_epoch, True,
+                                             ylabel="Weight", save_as=f"w_input_hidden.svg")
         return performance, last_epoch
 
     @abstractmethod
-    def plot(self, last_epoch):
+    def plot_all(self, last_epoch):
         pass
 
-    def plot_one(self, j, i, last_epoch, theta, ouput=True):
-        if ouput:
-            plot_changes.plot(j, i, self.weights_in_time_hidden_output, self.deltas_output_means,
-                              self.lr_watch_hidden_output, False, self.learning_rate, self.arch[1],
-                              last_epoch, theta, homeostatic=True)
+    def plot_one(self, j, i, last_epoch, theta, output=True):
+        if output:
+            weights, learning_rates = self.weights_in_time_hidden_output, self.lr_watch_hidden_output
+            signal_means = self.deltas_output_means if self.signal == "delta" else self.q_output_means
         else:
-            plot_changes.plot(j, i, self.weights_in_time_input_hidden, self.deltas_hidden_means,
-                              self.lr_watch_input_hidden, True, self.learning_rate, self.arch[1],
-                              last_epoch, theta, homeostatic=True)
+            weights, learning_rates = self.weights_in_time_input_hidden, self.lr_watch_input_hidden
+            signal_means = self.deltas_hidden_means if self.signal == "delta" else self.q_hidden_means
+        plot_changes.plot(j, i, weights, signal_means, learning_rates, not output, self.learning_rate, self.arch[1],
+                          last_epoch, theta, homeostatic=True, linear=self.linear, signal=self.signal)
+
+    def print_signals(self):
+        # after training print whether its learning rate decayed
+        if self.signal == "delta":
+            hidden, output = self.deltas_hidden_means, self.deltas_output_means
+        else:
+            hidden, output = self.q_hidden_means, self.q_output_means
+
+        print(f"\n{self.signal}, mean of last {WINDOW} epochs, theta {self.threshold}")
+        for name, means, lrs in [("Input-hidden", hidden, self.learning_rates_hidden),
+                                 ("Hidden-output", output, self.learning_rates_output)]:
+            signal = self.window_mean(means)
+            print(name)
+            for n in range(lrs.shape[0]):
+                status = "decayed" if lrs[n, 0] < self.learning_rate else "active"
+                print(f"  neuron {n}: signal {signal[n]:.4f}, learning rate {lrs[n, 0]:.4f}, {status}")
 
     def test(self, data_test, labels_test, print_result=False):
         _, output_test = self.activation(data_test, i_train=None)
@@ -210,13 +244,12 @@ class HomeostaticPerceptron:
         return x - THRESHOLD_SPEED
 
     def phi(self,epoch):
-        return 0.4 / ((epoch + 1) ** 0.4)
+        return self.learning_rate / ((epoch + 1) ** 0.4)
         # return -math.log10(epoch) + 2
 
-    def BCM_learning_rates(self):
-        vrctorized_phi = np.vectorize(self.phi)
-        self.learning_rates_hidden = vrctorized_phi(self.epoch)
-        self.learning_rates_output = vrctorized_phi(self.epoch)
+    def window_mean(self, means):
+        # average of the signal over the last WINDOW epochs (current epoch included)
+        return np.mean(means[self.epoch - WINDOW + 1:self.epoch + 1], axis=0)
 
     @abstractmethod
     def BCM_thresholds(self, linear):
