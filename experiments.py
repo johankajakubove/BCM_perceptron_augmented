@@ -26,14 +26,15 @@ def one_mistake_accuracy(dataset):
 
 
 def run(dataset, perceptron, *, hidden_neurons, learning_rate, max_epoch, theta=None, linear=False,
-        save=False, seed=SEED, plot=False, plot_weight=(0, 0)):
+        save=False, seed=SEED, plot=False, plot_weight=(0, 0), init_w_variance=0.02):
     data_train, target_train, data_test, target_test = dataset
     layers = architecture(dataset, hidden_neurons)
     if theta is not None:
         network = perceptron(layers, [SIGMOID, SOFTMAX], learning_rate, theta, linear, seed=seed,
-                             plot=plot, plot_weight=plot_weight)
+                             plot=plot, plot_weight=plot_weight, init_w_variance=init_w_variance)
     else:
-        network = perceptron(layers, [SIGMOID, SOFTMAX], learning_rate, seed=seed, plot=plot)
+        network = perceptron(layers, [SIGMOID, SOFTMAX], learning_rate, seed=seed, plot=plot,
+                             init_w_variance=init_w_variance, decay=False)
     performance, last_epoch = network.training_cycle(max_epoch, data_train, target_train, data_test, target_test, 1)
     if save:
         network.save_to_file()

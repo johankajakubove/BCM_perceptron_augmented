@@ -3,9 +3,9 @@ from homeostatic_perceptron import *
 class HomeostaticPerceptronActivation(HomeostaticPerceptron):
     signal = "q"   # learning rates react to q (net input^2), used for plots
 
-    def __init__(self, layers, activation_functions, learning_rate, theta, linear, seed=None, plot=False, plot_weight=(0, 0)):
+    def __init__(self, layers, activation_functions, learning_rate, theta, linear, seed=None, plot=False, plot_weight=(0, 0), init_w_variance=0.02):
         super().__init__(layers, activation_functions, learning_rate, linear=linear, seed=seed,
-                         plot=plot, plot_weight=plot_weight)
+                         plot=plot, plot_weight=plot_weight, init_w_variance=init_w_variance)
         self.threshold = theta
 
     def _phi_with_thresholds(self, learning_rate, i, j, q, lr_change_start_array):
