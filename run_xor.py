@@ -3,7 +3,7 @@ from experiments import run, plot_accuracy, experiment_thresholds
 from homeostatic_perceptron_q import HomeostaticPerceptronActivation
 from classic_perceptron import ClassicPerceptron
 
-HIDDEN_NEURONS = 4
+HIDDEN_NEURONS = 6
 LEARNING_RATE = 0.4
 MAX_EPOCH = 2000
 ITERATIONS = 20
@@ -20,12 +20,19 @@ if __name__ == "__main__":
     # plot_accuracy(performance_full, last_epoch_full)
 
     # no decay
-    # performance_none, last_epoch_none = run(xor, HomeostaticPerceptronActivation, theta=float("inf"), linear=False,
-    #                               hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
-    #                               max_epoch=MAX_EPOCH, plot=True, plot_weight=PLOT_WEIGHT, init_w_variance=WEIGHT_VARIANCE)
-    # plot_accuracy(performance_none, last_epoch_none)
+    performance_none, last_epoch_none = run(xor, HomeostaticPerceptronActivation, theta=float("inf"), linear=False,
+                                  hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
+                                  max_epoch=MAX_EPOCH, plot=True, plot_weight=PLOT_WEIGHT, init_w_variance=WEIGHT_VARIANCE)
+    plot_accuracy(performance_none, last_epoch_none)
 
-    performance, last_epoch = run(xor, HomeostaticPerceptronActivation, theta=1, linear=False,
+    if 1.0 in performance_none["test"]:
+        print("first 100% at epoch", performance_none["test"].index(1.0) + 1)
+    else:
+        print("never reached 100%")
+    below = [e for e, acc in enumerate(performance_none["test"]) if acc < 1.0]
+    print("stays at 100% from epoch", below[-1] + 2 if below else 1)
+
+    performance, last_epoch = run(xor, HomeostaticPerceptronActivation, theta=1.8, linear=False,
                                   hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
                                   max_epoch=MAX_EPOCH, plot=True, plot_weight=PLOT_WEIGHT, init_w_variance=WEIGHT_VARIANCE)
     plot_accuracy(performance, last_epoch)
@@ -37,8 +44,8 @@ if __name__ == "__main__":
     below = [e for e, acc in enumerate(performance["test"]) if acc < 1.0]
     print("stays at 100% from epoch", below[-1] + 2 if below else 1)
 
-    performance, last_epoch = run(xor, ClassicPerceptron, theta=None, linear=False,
-                                  hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
-                                  max_epoch=MAX_EPOCH, plot=True,
-                                  init_w_variance=WEIGHT_VARIANCE)
-    plot_accuracy(performance, last_epoch)
+    # performance, last_epoch = run(xor, ClassicPerceptron, theta=None, linear=False,
+    #                               hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
+    #                               max_epoch=MAX_EPOCH, plot=True,
+    #                               init_w_variance=WEIGHT_VARIANCE)
+    # plot_accuracy(performance, last_epoch)

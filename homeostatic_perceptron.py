@@ -76,7 +76,7 @@ class HomeostaticPerceptron:
         )
 
         # --- watch ACTIVATIONS ----
-        if i_train:
+        if i_train is not None:
             self.q_hidden[i_train] = np.vstack([net_input_hidden, np.ones(len(act_hidden[0]))]).transpose() ** 2
             self.q_output[i_train] = net_hidden_output.transpose() ** 2
 

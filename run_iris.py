@@ -2,6 +2,7 @@ from datasets import load_iris_split
 from experiments import run, plot_accuracy, experiment_learning_rates, experiment_classic, experiment_thresholds
 from homeostatic_perceptron_delta import HomeostaticPerceptronDelta
 from homeostatic_perceptron_q import HomeostaticPerceptronActivation
+from classic_perceptron import ClassicPerceptron
 
 HIDDEN_NEURONS = 9
 LEARNING_RATE = 0.4
@@ -29,7 +30,11 @@ if __name__ == "__main__":
     #                           decay=False, max_epoch=MAX_EPOCH, iterations=ITERATIONS)
 
     # classical perceptron with decaying learning rate num / (epoch + 1)^exp
-    # for num, exp in [(0.4, 0.4)]:
+    performance1, last_epoch1 = run(iris, ClassicPerceptron, theta=None, linear=False,
+                                  hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
+                                  max_epoch=MAX_EPOCH, plot=True)
+    plot_accuracy(performance1, last_epoch1)
+    # for num, exp in [(0.4)]:
     #     experiment_classic(iris, decay=True, num=num, exp=exp, plot=True,
     #                        hidden_neurons=HIDDEN_NEURONS, learning_rate=LEARNING_RATE,
     #                        max_epoch=MAX_EPOCH, iterations=ITERATIONS)
