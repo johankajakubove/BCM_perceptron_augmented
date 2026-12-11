@@ -63,6 +63,11 @@ class HomeostaticPerceptron:
             raise ValueError(f"plot_weight {plot_weight} does not exist: output neuron must be < {layers[2]}, "
                              f"hidden neuron <= {layers[1]}")
 
+    #  NEW PSI MODEL, more similar to the BCM rule
+    # it include both LTP and LTD
+    def psi(self, delta, layer):
+        return 1.0  # classic BP, no homeostasis
+
     def activation(self, act_input, i_train):
         biased_input = np.vstack([act_input, np.ones(len(act_input[0]))])
         net_input_hidden = np.dot(self.weights_input_hidden, biased_input)
@@ -95,10 +100,8 @@ class HomeostaticPerceptron:
         self.deltas_hidden[i_weights[1]] = delta_hidden.transpose() ** 2
         self.deltas_output[i_weights[1]] = delta_output.transpose() ** 2
 
-        # delta *= y
-        weight_change_output = np.dot(delta_output, biased_act_hidden.transpose())
-        # delta *= x
-        weight_change_hidden = np.dot(delta_hidden, biased_act_input.transpose())
+        weight_change_output = np.dot(self.psi(delta_output, "output") * delta_output, biased_act_hidden.transpose())
+        weight_change_hidden = np.dot(self.psi(delta_hidden, "hidden") * delta_hidden, biased_act_input.transpose())
 
         # delta *= alpha (and include batch size)
         self.weights_input_hidden += (self.learning_rates_hidden / batchsize) * weight_change_hidden
@@ -300,3 +303,4 @@ class HomeostaticPerceptron:
         self.threshold = float(data["threshold"])
         self.seed = int(data["seed"])
         self.rnd = np.random.default_rng(self.seed)
+
